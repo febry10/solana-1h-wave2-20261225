@@ -13,9 +13,11 @@ economic idea, no fitted magic numbers):
     recovery with a trailing stop (2.5%, armed at +1.5%), a 6% hard stop and a
     24-bar cap. The short bounce is suppressed once the panic is 2+ bars old so
     the slot stays free for the ride.
-  * GRIND: while the basket is up 0.8%+ over 3 bars, buy symbols closing up on the
-    bar (no intraday washout) and ride the grind with a 1.5% trailing stop, a
-    1% hard stop and a 6-bar cap.
+  * GRIND: while the basket is up 0.8%+ over 3 bars, buy symbols closing up at
+    least 0.2% on the bar (no intraday washout) and ride the grind with a
+    1.5% trailing stop, a 1% hard stop and a 6-bar cap. The 0.2% minimum
+    up-close keeps dust upticks out: in a quiet half a +0.01% close is noise,
+    and riding it is churn that ends clipped by the 1% stop or flat after fees.
 Sizing: at most 4 new buys a bar (rides first, then bounces by wash depth, then
 momentum, then grind), each an even split of the bar's starting cash, capped at
 25% of equity (the harness weight cap). Long only, no leverage, no shorts.
@@ -45,6 +47,7 @@ HOLD_RIDE = 24
 STOP_RIDE = 0.06
 MAX_BUYS = 4
 GRIND_BRET3 = 0.008   # basket 3-bar return for the grind
+GRIND_R1_MIN = 0.002  # minimum 1-bar up-close for a grind entry
 GRIND_TRAIL = 0.015
 GRIND_ARM = 0.01
 GRIND_HOLD = 6
@@ -160,7 +163,7 @@ class Bot:
             if bret >= 0.01 and r1 >= 0.005:
                 cands.append((2, r1, "D", s))
                 continue
-            if basket3 >= GRIND_BRET3 and r1 >= 0 and wash > -0.01:
+            if basket3 >= GRIND_BRET3 and r1 >= GRIND_R1_MIN and wash > -0.01:
                 cands.append((3, r1, "GRIND", s))
         cands.sort(key=lambda x: (x[0], -x[1], x[3]))
         cands = cands[:MAX_BUYS]
